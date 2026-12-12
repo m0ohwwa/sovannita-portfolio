@@ -59,6 +59,9 @@ export function AdminSidebar() {
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [links, setLinks] = useState<AdminLinkItem[]>(DEFAULT_ADMIN_LINKS);
+  const linksRef = useRef(links);
+  const savedLinksRef = useRef(links);
+  const [orderError, setOrderError] = useState<string | null>(null);
   const [draggingHref, setDraggingHref] = useState<string | null>(null);
   const draggingHrefRef = useRef<string | null>(null);
 
@@ -69,12 +72,23 @@ export function AdminSidebar() {
         const res = await fetch("/api/admin/sidebar-order", {
           cache: "no-store",
         });
-        const json = (await res.json()) as { data?: string[] | null };
-        if (active && res.ok && Array.isArray(json.data) && json.data.length > 0) {
-          setLinks(applyOrder(json.data));
+        const json = (await res.json()) as {
+          data?: string[] | null;
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok) {
+          setOrderError(json.error ?? "Failed to load sidebar order.");
+          return;
+        }
+        if (Array.isArray(json.data) && json.data.length > 0) {
+          const orderedLinks = applyOrder(json.data);
+          linksRef.current = orderedLinks;
+          savedLinksRef.current = orderedLinks;
+          setLinks(orderedLinks);
         }
       } catch {
-        // Keep default order on network error
+        if (active) setOrderError("Network error loading sidebar order.");
       }
     }
     loadOrder();
@@ -84,14 +98,25 @@ export function AdminSidebar() {
   }, []);
 
   const persistOrder = async (nextLinks: AdminLinkItem[]) => {
+    setOrderError(null);
     try {
-      await fetch("/api/admin/sidebar-order", {
+      const res = await fetch("/api/admin/sidebar-order", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ order: nextLinks.map((l) => l.href) }),
       });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setOrderError(json.error ?? "Failed to save sidebar order.");
+        linksRef.current = savedLinksRef.current;
+        setLinks(savedLinksRef.current);
+        return;
+      }
+      savedLinksRef.current = nextLinks;
     } catch {
-      // Ignore transient network errors
+      setOrderError("Network error saving sidebar order.");
+      linksRef.current = savedLinksRef.current;
+      setLinks(savedLinksRef.current);
     }
   };
 
@@ -108,6 +133,7 @@ export function AdminSidebar() {
     const next = [...links];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
+    linksRef.current = next;
     setLinks(next);
     return next;
   };
@@ -131,22 +157,22 @@ export function AdminSidebar() {
     const targetHref = targetRow?.dataset.sidebarHref;
     if (!targetHref || targetHref === activeHref) return;
 
-    setLinks((prev) => {
-      const fromIdx = prev.findIndex((i) => i.href === activeHref);
-      const toIdx = prev.findIndex((i) => i.href === targetHref);
-      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
-      return next;
-    });
+    const currentLinks = linksRef.current;
+    const fromIdx = currentLinks.findIndex((i) => i.href === activeHref);
+    const toIdx = currentLinks.findIndex((i) => i.href === targetHref);
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+    const next = [...currentLinks];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    linksRef.current = next;
+    setLinks(next);
   };
 
   const handlePointerUp = () => {
     if (!draggingHrefRef.current) return;
     draggingHrefRef.current = null;
     setDraggingHref(null);
-    void persistOrder(links);
+    void persistOrder(linksRef.current);
   };
 
   const handleKeyDown = (
@@ -162,6 +188,14 @@ export function AdminSidebar() {
 
   const navContent = (settingsMenuId: string) => (
     <nav aria-label="Admin Sidebar" className="space-y-1">
+      {orderError && (
+        <p
+          role="alert"
+          className="mb-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-800"
+        >
+          {orderError}
+        </p>
+      )}
       {links.map((item, index) => {
         const Icon = item.icon;
         const isActive =
