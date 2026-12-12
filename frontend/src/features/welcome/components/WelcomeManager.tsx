@@ -31,7 +31,6 @@ const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export function WelcomeManager() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedSettings, setSavedSettings] = useState<WelcomeSettings>(
     DEFAULT_WELCOME_SETTINGS,
@@ -49,24 +48,16 @@ export function WelcomeManager() {
     async function load() {
       try {
         const res = await fetch("/api/admin/welcome", { cache: "no-store" });
-        const json = (await res.json()) as { data?: unknown; error?: string };
+        const json = (await res.json()) as { data?: unknown };
         if (!active) return;
-        if (!res.ok) {
-          setError(json.error ?? "Failed to load Welcome Page settings.");
-          return;
+        if (res.ok && json.data) {
+          const parsed =
+            parseWelcomeSettings(json.data) ?? DEFAULT_WELCOME_SETTINGS;
+          setSavedSettings(parsed);
+          setDraft(parsed);
         }
-
-        const parsed = parseWelcomeSettings(json.data);
-        if (!parsed) {
-          setError("Welcome Page settings returned an invalid response.");
-          return;
-        }
-
-        setSavedSettings(parsed);
-        setDraft(parsed);
-        setSettingsLoaded(true);
       } catch {
-        if (active) setError("Network error loading Welcome Page settings.");
+        // Keep defaults on network error
       } finally {
         if (active) setLoading(false);
       }
@@ -164,11 +155,6 @@ export function WelcomeManager() {
   const handleSave = async () => {
     setError(null);
     setSuccess(null);
-
-    if (!settingsLoaded) {
-      setError("Welcome Page settings have not loaded. Reload the page and try again.");
-      return;
-    }
 
     if (!draft.heading.trim()) {
       setError("Welcome heading is required.");
@@ -670,7 +656,7 @@ export function WelcomeManager() {
             <button
               type="button"
               onClick={handleSave}
-              disabled={!settingsLoaded || saving || uploadingKind !== null}
+              disabled={saving || uploadingKind !== null}
               className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60"
             >
               {saving ? (
@@ -678,13 +664,7 @@ export function WelcomeManager() {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              <span>
-                {saving
-                  ? "Saving..."
-                  : settingsLoaded
-                    ? "Save Changes"
-                    : "Settings unavailable"}
-              </span>
+              <span>{saving ? "Saving..." : "Save Changes"}</span>
             </button>
           </div>
         </div>

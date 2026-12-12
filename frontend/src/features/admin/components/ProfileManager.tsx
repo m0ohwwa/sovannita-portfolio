@@ -305,16 +305,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
     }
   };
 
-  const submitForm = handleSubmit(onSubmit, (invalidFields) => {
-    const requiredFieldNames = Object.keys(invalidFields);
-    setSuccess(null);
-    setError(
-      requiredFieldNames.length > 0
-        ? `Please complete required fields: ${requiredFieldNames.join(", ")}.`
-        : "Please complete the required profile fields.",
-    );
-  });
-
   const uploadHeroMedia = async (file: File, kind: "image" | "video") => {
     const allowed =
       kind === "video"
@@ -384,8 +374,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
       <AlertBanner error={error} success={success} />
 
       <form
-        noValidate
-        onSubmit={submitForm}
+        onSubmit={handleSubmit(onSubmit)}
         className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6"
       >
         <section
@@ -416,7 +405,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               <input
                 id="site-title"
                 maxLength={120}
-                {...register("site_title", { required: !isContactMode })}
+                {...register("site_title", { required: true })}
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[14px]"
               />
             </div>
@@ -509,8 +498,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             </label>
 
             <button
-              type="button"
-              onClick={submitForm}
+              type="submit"
               disabled={saving}
               className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
             >
@@ -752,7 +740,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
                   valueAsNumber: true,
                   min: 1,
                   max: 60,
-                  required: !isContactMode,
+                  required: true,
                 })}
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[14px]"
               />
@@ -851,7 +839,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Brand Name
             </label>
             <input
-              {...register("brand_name", { required: !isContactMode })}
+              {...register("brand_name", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -860,7 +848,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Brand Subtitle
             </label>
             <input
-              {...register("brand_subtitle", { required: !isContactMode })}
+              {...register("brand_subtitle", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -869,7 +857,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Hero Title (Top)
             </label>
             <input
-              {...register("hero_title_top", { required: !isContactMode })}
+              {...register("hero_title_top", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -878,7 +866,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Hero Title (Bottom)
             </label>
             <input
-              {...register("hero_title_bottom", { required: !isContactMode })}
+              {...register("hero_title_bottom", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -887,7 +875,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Hero Highlight
             </label>
             <input
-              {...register("hero_highlight", { required: !isContactMode })}
+              {...register("hero_highlight", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -896,7 +884,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Availability Text
             </label>
             <input
-              {...register("availability_text", { required: !isContactMode })}
+              {...register("availability_text", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -916,7 +904,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Contact Location
             </label>
             <input
-              {...register("location_text", { required: isContactMode })}
+              {...register("location_text", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -936,7 +924,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             </label>
             <input
               type="email"
-              {...register("direct_email", { required: isContactMode })}
+              {...register("direct_email", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -945,7 +933,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Telegram Handle
             </label>
             <input
-              {...register("telegram_handle", { required: isContactMode })}
+              {...register("telegram_handle", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -954,7 +942,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               Telegram URL
             </label>
             <input
-              {...register("telegram_url", { required: isContactMode })}
+              {...register("telegram_url", { required: true })}
               className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
             />
           </div>
@@ -978,15 +966,12 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
           </label>
           <textarea
             rows={3}
-            {...register("hero_bio", { required: !isContactMode })}
+            {...register("hero_bio", { required: true })}
             className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
           />
         </div>
 
-        <input
-          type="hidden"
-          {...register("about_text", { required: !isContactMode })}
-        />
+        <input type="hidden" {...register("about_text", { required: true })} />
 
         <div
           hidden={isContactMode}
@@ -1006,23 +991,9 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             }}
           />
         </div>
-        {!isContactMode && (
-          <div className="flex justify-end border-t border-slate-200 pt-4">
-            <button
-              type="button"
-              onClick={submitForm}
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
-            >
-              <Save className="h-4 w-4" />
-              <span>{saving ? "Saving..." : "Save"}</span>
-            </button>
-          </div>
-        )}
         {isContactMode && (
           <button
-            type="button"
-            onClick={submitForm}
+            type="submit"
             disabled={saving}
             className="inline-flex items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
           >

@@ -23,8 +23,6 @@ export function SectionFrameEditor({
   const [shadowColor, setShadowColor] = useState("#4F46E5");
   const [borderColor1, setBorderColor1] = useState("#22D3EE");
   const [borderColor2, setBorderColor2] = useState("#A855F7");
-  const [loading, setLoading] = useState(true);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -45,25 +43,16 @@ export function SectionFrameEditor({
             border_color_1?: string;
             border_color_2?: string;
           } | null;
-          error?: string;
         };
-        if (!active) return;
-        if (!res.ok) {
-          setError(json.error ?? "Failed to load frame style.");
-          return;
-        }
-        if (json.data) {
+        if (active && res.ok && json.data) {
           setFrameStyle(json.data.frame_style ?? "none");
           setShadowStyle(json.data.shadow_style ?? "none");
           setShadowColor(json.data.shadow_color ?? "#4F46E5");
           setBorderColor1(json.data.border_color_1 ?? "#22D3EE");
           setBorderColor2(json.data.border_color_2 ?? "#A855F7");
         }
-        setSettingsLoaded(true);
       } catch {
-        if (active) setError("Network error loading frame style.");
-      } finally {
-        if (active) setLoading(false);
+        // Keep defaults on error
       }
     }
     load();
@@ -76,11 +65,6 @@ export function SectionFrameEditor({
     setSaving(true);
     setError(null);
     setSuccess(null);
-    if (!settingsLoaded) {
-      setError("Frame style has not loaded. Reload the page and try again.");
-      setSaving(false);
-      return;
-    }
     try {
       const res = await fetch("/api/admin/section-frames", {
         method: "PUT",
@@ -169,7 +153,7 @@ export function SectionFrameEditor({
         <button
           type="button"
           onClick={handleSave}
-          disabled={loading || !settingsLoaded || saving}
+          disabled={saving}
           className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#4338CA] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60"
         >
           {saving ? (
@@ -177,13 +161,7 @@ export function SectionFrameEditor({
           ) : (
             <Save className="h-4 w-4" />
           )}
-          <span>
-            {saving
-              ? "Saving..."
-              : settingsLoaded
-                ? "Save Frame Style"
-                : "Settings unavailable"}
-          </span>
+          <span>{saving ? "Saving..." : "Save Frame Style"}</span>
         </button>
       </div>
     </section>

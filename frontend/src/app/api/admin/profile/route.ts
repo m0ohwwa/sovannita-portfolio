@@ -30,14 +30,14 @@ export async function PUT(request: Request) {
 
   const { data: existing } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id")
     .limit(1)
     .maybeSingle();
 
   const query = existing?.id
     ? supabase
         .from("profiles")
-        .update({ ...existing, ...parsed.data })
+        .update(parsed.data)
         .eq("id", existing.id)
         .select("*")
         .single()
