@@ -305,6 +305,16 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
     }
   };
 
+  const submitForm = handleSubmit(onSubmit, (invalidFields) => {
+    const requiredFieldNames = Object.keys(invalidFields);
+    setSuccess(null);
+    setError(
+      requiredFieldNames.length > 0
+        ? `Please complete required fields: ${requiredFieldNames.join(", ")}.`
+        : "Please complete the required profile fields.",
+    );
+  });
+
   const uploadHeroMedia = async (file: File, kind: "image" | "video") => {
     const allowed =
       kind === "video"
@@ -375,15 +385,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
 
       <form
         noValidate
-        onSubmit={handleSubmit(onSubmit, (invalidFields) => {
-          const requiredFieldNames = Object.keys(invalidFields);
-          setSuccess(null);
-          setError(
-            requiredFieldNames.length > 0
-              ? `Please complete required fields: ${requiredFieldNames.join(", ")}.`
-              : "Please complete the required profile fields.",
-          );
-        })}
+        onSubmit={submitForm}
         className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6"
       >
         <section
@@ -507,7 +509,8 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             </label>
 
             <button
-              type="submit"
+              type="button"
+              onClick={submitForm}
               disabled={saving}
               className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
             >
@@ -1005,7 +1008,8 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
         </div>
         {isContactMode && (
           <button
-            type="submit"
+            type="button"
+            onClick={submitForm}
             disabled={saving}
             className="inline-flex items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
           >
