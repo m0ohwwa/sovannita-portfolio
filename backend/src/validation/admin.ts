@@ -72,10 +72,38 @@ export const profileSchema = z.object({
     .regex(/^#[\da-f]{6}$/i, "Enter a valid hex color")
     .default("#4F46E5"),
   resume_url: z.string().trim().nullable().optional(),
-  direct_email: z.string().trim().email("Valid email is required").max(254),
-  telegram_handle: z.string().trim().min(1, "Telegram handle is required").max(80),
-  telegram_url: z.string().trim().url("Valid Telegram URL is required").max(300),
+  direct_email: z
+    .string()
+    .trim()
+    .max(254)
+    .refine(
+      (value) => value === "" || z.string().email().safeParse(value).success,
+      "Valid email is required",
+    ),
+  telegram_handle: z.string().trim().max(80),
+  telegram_url: z
+    .string()
+    .trim()
+    .max(300)
+    .refine(
+      (value) => value === "" || z.string().url().safeParse(value).success,
+      "Valid Telegram URL is required",
+    ),
   status: publishStatusSchema,
+});
+
+export const contactProfileSchema = profileSchema.extend({
+  direct_email: z.string().trim().email("Valid email is required").max(254),
+  telegram_handle: z
+    .string()
+    .trim()
+    .min(1, "Telegram handle is required")
+    .max(80),
+  telegram_url: z
+    .string()
+    .trim()
+    .url("Valid Telegram URL is required")
+    .max(300),
 });
 
 export const aboutMeSchema = z.object({

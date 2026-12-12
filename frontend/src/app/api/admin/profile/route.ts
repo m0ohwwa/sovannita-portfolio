@@ -1,7 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { parseValidatedBody, requireAdminAndClient } from "@backend/admin/admin-crud";
-import { profileSchema } from "@backend/validation/admin";
+import {
+  contactProfileSchema,
+  profileSchema,
+} from "@backend/validation/admin";
 
 export async function GET() {
   const { supabase, errorResponse } = await requireAdminAndClient();
@@ -25,7 +28,11 @@ export async function PUT(request: Request) {
   const { supabase, errorResponse } = await requireAdminAndClient();
   if (errorResponse || !supabase) return errorResponse!;
 
-  const parsed = await parseValidatedBody(request, profileSchema);
+  const schema =
+    request.headers.get("x-admin-profile-mode") === "profile"
+      ? profileSchema
+      : contactProfileSchema;
+  const parsed = await parseValidatedBody(request, schema);
   if (parsed.errorResponse || !parsed.data) return parsed.errorResponse!;
 
   const { data: existing } = await supabase

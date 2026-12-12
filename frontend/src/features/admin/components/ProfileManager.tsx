@@ -243,7 +243,10 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
 
     const res = await fetch("/api/admin/profile", {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Profile-Mode": isContactMode ? "contact" : "profile",
+      },
       body: JSON.stringify({
         site_title: values.site_title.trim(),
         favicon_url: values.favicon_url.trim() || null,
