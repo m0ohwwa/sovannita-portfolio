@@ -187,14 +187,14 @@ export function AppearanceManager() {
 
         if (kind === "image") {
           updateBackground({ type: "image", imageUrl: json.url });
-          setSuccess("Image uploaded. Click Save Changes to apply.");
+          setSuccess("Image uploaded. Click Save to apply.");
         } else if (kind === "video") {
           setPreviewVideoError(false);
           updateBackground({ type: "video", videoUrl: json.url });
-          setSuccess("Video uploaded. Click Save Changes to apply.");
+          setSuccess("Video uploaded. Click Save to apply.");
         } else {
           updateBackground({ videoFallbackUrl: json.url });
-          setSuccess("Fallback image uploaded. Click Save Changes to apply.");
+          setSuccess("Fallback image uploaded. Click Save to apply.");
         }
       } catch {
         setError("Unexpected response from upload server.");
@@ -278,7 +278,7 @@ export function AppearanceManager() {
     setDraft(DEFAULT_APPEARANCE_SETTINGS);
     setPreviewVideoError(false);
     setError(null);
-    setSuccess("Reset to default in preview. Click Save Changes to apply.");
+    setSuccess("Reset to default in preview. Click Save to apply.");
   };
 
   if (loading) {
@@ -803,7 +803,7 @@ export function AppearanceManager() {
             </h2>
             <p className="text-[12.5px] text-slate-500">
               Changes preview here in real time and apply to the public site
-              only after clicking Save Changes.
+              only after clicking Save.
             </p>
           </div>
           {hasUnsavedChanges && (
@@ -950,7 +950,7 @@ export function AppearanceManager() {
                 {saving
                   ? "Saving..."
                   : settingsLoaded
-                    ? "Save Changes"
+                    ? "Save"
                     : "Settings unavailable"}
               </span>
             </button>

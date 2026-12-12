@@ -7,6 +7,7 @@ import {
   AlertBanner,
   ConfirmDeleteButton,
 } from "@/features/admin/components/AdminUi";
+import { useOptionalPageSave } from "@/features/admin/components/PageSaveProvider";
 import type {
   AdminCategory,
   AdminCategoryType,
@@ -17,6 +18,8 @@ interface AdminCategoryManagerProps {
   categories: AdminCategory[];
   onRefresh: () => Promise<boolean>;
   onCategoryCreated?: (category: AdminCategory) => void;
+  onCategoryUpdated?: (category: AdminCategory) => void;
+  onCategoryDeleted?: (id: string) => void;
   compact?: boolean;
 }
 
@@ -53,8 +56,11 @@ export function AdminCategoryManager({
   categories,
   onRefresh,
   onCategoryCreated,
+  onCategoryUpdated,
+  onCategoryDeleted,
   compact = false,
 }: AdminCategoryManagerProps) {
+  const pageSave = useOptionalPageSave();
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -87,6 +93,96 @@ export function AdminCategoryManager({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    const payload = {
+      slug: form.slug,
+      label: form.label,
+      display_order: Number(form.display_order) || 0,
+      ...(type === "skill" ? { short_label: form.short_label } : {}),
+    };
+
+    if (pageSave) {
+      const isDraft = editingId?.startsWith("draft-category:") ?? false;
+      const categoryId =
+        editingId ??
+        `draft-category:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+      const category: AdminCategory = {
+        ...payload,
+        id: categoryId,
+        ...(type === "skill" ? { short_label: form.short_label } : {}),
+      };
+      setError(null);
+      setSuccess("Category changes are ready. Click Save to apply them.");
+      setFormOpen(false);
+
+      if (editingId) {
+        onCategoryUpdated?.(category);
+      } else {
+        onCategoryCreated?.(category);
+      }
+
+      if (isDraft || !editingId) {
+        pageSave.registerSaveAction(`category:${type}:create:${categoryId}`, {
+          order: 10,
+          save: async () => {
+            const savedId = pageSave.resolveId(categoryId);
+            const alreadyCreated = savedId !== categoryId;
+            const response = await fetch(
+              alreadyCreated
+                ? `/api/admin/categories/${type}/${encodeURIComponent(savedId)}`
+                : `/api/admin/categories/${type}`,
+              {
+              method: alreadyCreated ? "PATCH" : "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              },
+            );
+            const json = (await response.json()) as {
+              data?: AdminCategory;
+              error?: string;
+            };
+            if (!response.ok || !json.data) {
+              throw new Error(json.error ?? "Failed to create category.");
+            }
+            if (!alreadyCreated) {
+              pageSave.setResolvedId(categoryId, json.data.id);
+            }
+            onCategoryCreated?.(json.data);
+            if (alreadyCreated) {
+              onCategoryUpdated?.(json.data);
+            }
+            await onRefresh();
+          },
+        });
+      } else if (editingId) {
+        pageSave.registerSaveAction(
+          `category:${type}:update:${editingId}`,
+          {
+            order: 20,
+            save: async () => {
+              const response = await fetch(
+                `/api/admin/categories/${type}/${encodeURIComponent(editingId)}`,
+                {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(payload),
+                },
+              );
+              const json = (await response.json()) as {
+                data?: AdminCategory;
+                error?: string;
+              };
+              if (!response.ok || !json.data) {
+                throw new Error(json.error ?? "Failed to update category.");
+              }
+              onCategoryUpdated?.(json.data);
+              await onRefresh();
+            },
+          },
+        );
+      }
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setSuccess(null);
@@ -97,12 +193,7 @@ export function AdminCategoryManager({
         {
           method: editingId ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slug: form.slug,
-            label: form.label,
-            display_order: Number(form.display_order) || 0,
-            ...(type === "skill" ? { short_label: form.short_label } : {}),
-          }),
+          body: JSON.stringify(payload),
         }
       );
       const json = (await response.json()) as {
@@ -128,6 +219,56 @@ export function AdminCategoryManager({
   const handleDelete = async (category: AdminCategory) => {
     setError(null);
     setSuccess(null);
+    if (pageSave) {
+      pageSave.removeSaveAction(
+        `category:${type}:update:${category.id}`,
+      );
+      onCategoryDeleted?.(category.id);
+      if (category.id.startsWith("draft-category:")) {
+        pageSave.removeSaveAction(
+          `category:${type}:create:${category.id}`,
+        );
+        pageSave.registerSaveAction(
+          `category:${type}:delete-draft:${category.id}`,
+          {
+            order: 90,
+            save: async () => {
+              const savedId = pageSave.resolveId(category.id);
+              if (savedId === category.id) return;
+              const response = await fetch(
+                `/api/admin/categories/${type}/${encodeURIComponent(savedId)}`,
+                { method: "DELETE" },
+              );
+              const json = (await response.json()) as { error?: string };
+              if (!response.ok) {
+                throw new Error(json.error ?? "Failed to delete category.");
+              }
+              await onRefresh();
+            },
+          },
+        );
+        setSuccess("Category removal is ready. Click Save to apply changes.");
+        return;
+      }
+
+      pageSave.registerSaveAction(`category:${type}:delete:${category.id}`, {
+        order: 90,
+        save: async () => {
+          const response = await fetch(
+            `/api/admin/categories/${type}/${encodeURIComponent(category.id)}`,
+            { method: "DELETE" },
+          );
+          const json = (await response.json()) as { error?: string };
+          if (!response.ok) {
+            throw new Error(json.error ?? "Failed to delete category.");
+          }
+          await onRefresh();
+        },
+      });
+      setSuccess("Category removal is ready. Click Save to apply changes.");
+      return;
+    }
+
     try {
       const response = await fetch(
         `/api/admin/categories/${type}/${encodeURIComponent(category.id)}`,

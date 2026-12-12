@@ -142,10 +142,10 @@ export function WelcomeManager() {
         }
         if (kind === "image") {
           updateDraft({ backgroundType: "image", imageUrl: json.url });
-          setSuccess("Background image uploaded. Click Save Changes to apply.");
+          setSuccess("Background image uploaded. Click Save to apply.");
         } else {
           updateDraft({ backgroundType: "video", videoUrl: json.url });
-          setSuccess("Background video uploaded. Click Save Changes to apply.");
+          setSuccess("Background video uploaded. Click Save to apply.");
         }
       } catch {
         setError("Unexpected response from upload server.");
@@ -643,7 +643,7 @@ export function WelcomeManager() {
               setDraft(DEFAULT_WELCOME_SETTINGS);
               setError(null);
               setSuccess(
-                "Reset to default in preview. Click Save Changes to apply.",
+                "Reset to default in preview. Click Save to apply.",
               );
             }}
             disabled={saving || uploadingKind !== null}
@@ -682,7 +682,7 @@ export function WelcomeManager() {
                 {saving
                   ? "Saving..."
                   : settingsLoaded
-                    ? "Save Changes"
+                    ? "Save"
                     : "Settings unavailable"}
               </span>
             </button>

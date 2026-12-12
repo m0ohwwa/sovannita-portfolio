@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
 import { AlertBanner } from "@/features/admin/components/AdminUi";
 import { FrameStyleControls } from "@/features/customization/components/FrameStyleControls";
 import { FrameStyle } from "@/shared/components/FrameStyle";
 import type { HeroFrameStyle, HeroShadowStyle } from "@/shared/lib/hero-media";
+import { useOptionalPageSave } from "@/features/admin/components/PageSaveProvider";
 
 interface SectionFrameEditorProps {
   sectionKey: string;
@@ -18,6 +19,7 @@ export function SectionFrameEditor({
   title = "Section Frame Style",
 }: SectionFrameEditorProps) {
   const router = useRouter();
+  const pageSave = useOptionalPageSave();
   const [frameStyle, setFrameStyle] = useState<HeroFrameStyle>("none");
   const [shadowStyle, setShadowStyle] = useState<HeroShadowStyle>("none");
   const [shadowColor, setShadowColor] = useState("#4F46E5");
@@ -28,6 +30,39 @@ export function SectionFrameEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const savedSettings = useRef({
+    frameStyle: "none" as HeroFrameStyle,
+    shadowStyle: "none" as HeroShadowStyle,
+    shadowColor: "#4F46E5",
+    borderColor1: "#22D3EE",
+    borderColor2: "#A855F7",
+  });
+
+  const persistSettings = useCallback(
+    async (settings: typeof savedSettings.current) => {
+      const res = await fetch("/api/admin/section-frames", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section_key: sectionKey,
+          frame_style: settings.frameStyle,
+          shadow_style: settings.shadowStyle,
+          shadow_color: settings.shadowColor,
+          border_color_1: settings.borderColor1,
+          border_color_2: settings.borderColor2,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Failed to save frame style.");
+      }
+
+      savedSettings.current = settings;
+      setSuccess("Frame style saved.");
+      router.refresh();
+    },
+    [router, sectionKey],
+  );
 
   useEffect(() => {
     let active = true;
@@ -58,6 +93,13 @@ export function SectionFrameEditor({
           setShadowColor(json.data.shadow_color ?? "#4F46E5");
           setBorderColor1(json.data.border_color_1 ?? "#22D3EE");
           setBorderColor2(json.data.border_color_2 ?? "#A855F7");
+          savedSettings.current = {
+            frameStyle: json.data.frame_style ?? "none",
+            shadowStyle: json.data.shadow_style ?? "none",
+            shadowColor: json.data.shadow_color ?? "#4F46E5",
+            borderColor1: json.data.border_color_1 ?? "#22D3EE",
+            borderColor2: json.data.border_color_2 ?? "#A855F7",
+          };
         }
         setSettingsLoaded(true);
       } catch {
@@ -72,6 +114,35 @@ export function SectionFrameEditor({
     };
   }, [sectionKey]);
 
+  useEffect(() => {
+    if (!pageSave || !settingsLoaded) return;
+    const settings = {
+      frameStyle,
+      shadowStyle,
+      shadowColor,
+      borderColor1,
+      borderColor2,
+    };
+    const key = `section-frame:${sectionKey}`;
+    if (JSON.stringify(settings) === JSON.stringify(savedSettings.current)) {
+      pageSave.removeSaveAction(key);
+      return;
+    }
+    pageSave.registerSaveAction(key, {
+      save: () => persistSettings(settings),
+    });
+  }, [
+    pageSave,
+    settingsLoaded,
+    sectionKey,
+    frameStyle,
+    shadowStyle,
+    shadowColor,
+    borderColor1,
+    borderColor2,
+    persistSettings,
+  ]);
+
   const handleSave = async () => {
     setSaving(true);
     setError(null);
@@ -82,27 +153,19 @@ export function SectionFrameEditor({
       return;
     }
     try {
-      const res = await fetch("/api/admin/section-frames", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          section_key: sectionKey,
-          frame_style: frameStyle,
-          shadow_style: shadowStyle,
-          shadow_color: shadowColor,
-          border_color_1: borderColor1,
-          border_color_2: borderColor2,
-        }),
+      await persistSettings({
+        frameStyle,
+        shadowStyle,
+        shadowColor,
+        borderColor1,
+        borderColor2,
       });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(json.error ?? "Failed to save frame style.");
-        return;
-      }
-      setSuccess("Frame style saved.");
-      router.refresh();
-    } catch {
-      setError("Network error saving frame style.");
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Network error saving frame style.",
+      );
     } finally {
       setSaving(false);
     }
@@ -165,27 +228,29 @@ export function SectionFrameEditor({
         </FrameStyle>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={loading || !settingsLoaded || saving}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#4338CA] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60"
-        >
-          {saving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4" />
-          )}
-          <span>
-            {saving
-              ? "Saving..."
-              : settingsLoaded
-                ? "Save Frame Style"
-                : "Settings unavailable"}
-          </span>
-        </button>
-      </div>
+      {!pageSave && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={loading || !settingsLoaded || saving}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#4338CA] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60"
+          >
+            {saving ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            <span>
+              {saving
+                ? "Saving..."
+                : settingsLoaded
+                  ? "Save Frame Style"
+                  : "Settings unavailable"}
+            </span>
+          </button>
+        </div>
+      )}
     </section>
   );
 }

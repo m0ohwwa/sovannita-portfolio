@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { Image as ImageIcon, Loader2, Save, Trash2, Upload, Video } from "lucide-react";
 import { AlertBanner, StorageUploader } from "@/features/admin/components/AdminUi";
 import { AvatarCropModal } from "@/features/admin/components/AvatarCropModal";
+import { useOptionalPageSave } from "@/features/admin/components/PageSaveProvider";
 import { FrameStyleControls } from "@/features/customization/components/FrameStyleControls";
 import { FrameStyle } from "@/shared/components/FrameStyle";
 import {
@@ -59,6 +60,7 @@ interface ProfileManagerProps {
 export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
   const isContactMode = mode === "contact";
   const router = useRouter();
+  const pageSave = useOptionalPageSave();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,8 +84,10 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
   const [uploadingHeroMedia, setUploadingHeroMedia] = useState(false);
   const [resumeUrl, setResumeUrl] = useState("");
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [initialValues, setInitialValues] =
+    useState<ProfileFormValues | null>(null);
 
-  const { control, register, handleSubmit, reset, setValue } =
+  const { control, register, handleSubmit, reset, setValue, getValues } =
     useForm<ProfileFormValues>({
       defaultValues: {
         site_title: "Portfolio",
@@ -121,6 +125,11 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
       },
     });
   const faviconUrl = useWatch({ control, name: "favicon_url" });
+  const watchedValues = useWatch({ control });
+  const watchedSnapshot = JSON.stringify(watchedValues ?? {});
+  const initialSnapshot = initialValues
+    ? JSON.stringify(initialValues)
+    : null;
 
   useEffect(() => {
     async function load() {
@@ -199,96 +208,136 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
       } catch {
         setError("Network error loading profile.");
       } finally {
+        setInitialValues({ ...getValues() });
         setLoading(false);
       }
     }
     load();
-  }, [reset]);
+  }, [getValues, reset]);
 
-  const onSubmit = async (values: ProfileFormValues) => {
+  const persistProfile = useCallback(async (values: ProfileFormValues) => {
     setError(null);
     setSuccess(null);
 
     if (!isValidHeroMediaUrl(values.hero_media_url)) {
-      setError("Hero media URL must be a valid http:// or https:// URL.");
-      return;
+      throw new Error("Hero media URL must be a valid http:// or https:// URL.");
     }
 
     if (!isValidHeroMediaUrl(values.hero_thought_image_url)) {
-      setError("Thought image URL must be a valid http:// or https:// URL.");
-      return;
+      throw new Error("Thought image URL must be a valid http:// or https:// URL.");
     }
 
     if (
       values.hero_thought_type === "text" &&
       !values.hero_thought_text.trim()
     ) {
-      setError("Thought text is required when text mode is selected.");
-      return;
+      throw new Error("Thought text is required when text mode is selected.");
     }
 
     if (
       values.hero_thought_type === "image" &&
       !values.hero_thought_image_url.trim()
     ) {
-      setError("Thought image URL is required when image mode is selected.");
-      return;
+      throw new Error("Thought image URL is required when image mode is selected.");
     }
 
+    const res = await fetch("/api/admin/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        site_title: values.site_title.trim(),
+        favicon_url: values.favicon_url.trim() || null,
+        brand_name: values.brand_name,
+        brand_subtitle: values.brand_subtitle,
+        hero_title_top: values.hero_title_top,
+        hero_title_bottom: values.hero_title_bottom,
+        hero_highlight: values.hero_highlight,
+        availability_text: values.availability_text,
+        is_available: values.is_available,
+        location_text: values.location_text,
+        location_subtitle: values.location_subtitle,
+        hero_bio: values.hero_bio,
+        avatar_url: values.avatar_url || null,
+        hero_media_type: values.hero_media_type,
+        hero_media_url: values.hero_media_url.trim() || null,
+        hero_thought_type: values.hero_thought_type,
+        hero_thought_text: values.hero_thought_text.trim(),
+        hero_thought_image_url:
+          values.hero_thought_image_url.trim() || null,
+        hero_thought_duration: values.hero_thought_duration,
+        hero_frame_style: values.hero_frame_style,
+        hero_shadow_style: values.hero_shadow_style,
+        hero_shadow_color: values.hero_shadow_color,
+        hero_border_color_1: values.hero_border_color_1,
+        hero_border_color_2: values.hero_border_color_2,
+        navbar_frame_style: values.navbar_frame_style,
+        navbar_shadow_style: values.navbar_shadow_style,
+        navbar_shadow_color: values.navbar_shadow_color,
+        resume_url: values.resume_url || null,
+        direct_email: values.direct_email,
+        telegram_handle: values.telegram_handle,
+        telegram_url: values.telegram_url,
+        status: values.status,
+      }),
+    });
+    const json = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      throw new Error(json.error ?? "Failed to save profile.");
+    }
+    setInitialValues({ ...values });
+    setSuccess(
+      isContactMode
+        ? "Contact information saved successfully."
+        : "Profile saved successfully.",
+    );
+    router.refresh();
+  }, [isContactMode, router]);
+
+  const saveValidatedProfile = useCallback(async () => {
+    let submitted = false;
+    await handleSubmit(
+      async (values) => {
+        submitted = true;
+        await persistProfile(values);
+      },
+      () => {
+        throw new Error("Please complete all required profile fields.");
+      },
+    )();
+    if (!submitted) {
+      throw new Error("Please complete all required profile fields.");
+    }
+  }, [handleSubmit, persistProfile]);
+
+  useEffect(() => {
+    if (!pageSave || loading || initialSnapshot === null) return;
+
+    const key = `profile:${mode}`;
+    if (watchedSnapshot === initialSnapshot) {
+      pageSave.removeSaveAction(key);
+      return;
+    }
+    pageSave.registerSaveAction(key, { save: saveValidatedProfile });
+  }, [
+    initialSnapshot,
+    loading,
+    mode,
+    pageSave,
+    saveValidatedProfile,
+    watchedSnapshot,
+  ]);
+
+  const onSubmit = async (values: ProfileFormValues) => {
+    if (pageSave) return;
     setSaving(true);
     try {
-      const res = await fetch("/api/admin/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          site_title: values.site_title.trim(),
-          favicon_url: values.favicon_url.trim() || null,
-          brand_name: values.brand_name,
-          brand_subtitle: values.brand_subtitle,
-          hero_title_top: values.hero_title_top,
-          hero_title_bottom: values.hero_title_bottom,
-          hero_highlight: values.hero_highlight,
-          availability_text: values.availability_text,
-          is_available: values.is_available,
-          location_text: values.location_text,
-          location_subtitle: values.location_subtitle,
-          hero_bio: values.hero_bio,
-          avatar_url: values.avatar_url || null,
-          hero_media_type: values.hero_media_type,
-          hero_media_url: values.hero_media_url.trim() || null,
-          hero_thought_type: values.hero_thought_type,
-          hero_thought_text: values.hero_thought_text.trim(),
-          hero_thought_image_url:
-            values.hero_thought_image_url.trim() || null,
-          hero_thought_duration: values.hero_thought_duration,
-          hero_frame_style: values.hero_frame_style,
-          hero_shadow_style: values.hero_shadow_style,
-          hero_shadow_color: values.hero_shadow_color,
-          hero_border_color_1: values.hero_border_color_1,
-          hero_border_color_2: values.hero_border_color_2,
-          navbar_frame_style: values.navbar_frame_style,
-          navbar_shadow_style: values.navbar_shadow_style,
-          navbar_shadow_color: values.navbar_shadow_color,
-          resume_url: values.resume_url || null,
-          direct_email: values.direct_email,
-          telegram_handle: values.telegram_handle,
-          telegram_url: values.telegram_url,
-          status: values.status,
-        }),
-      });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(json.error ?? "Failed to save profile.");
-        return;
-      }
-      setSuccess(
-        isContactMode
-          ? "Contact information saved successfully."
-          : "Profile saved successfully."
+      await persistProfile(values);
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Network error saving profile.",
       );
-      router.refresh();
-    } catch {
-      setError("Network error saving profile.");
     } finally {
       setSaving(false);
     }
@@ -351,7 +400,9 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
       setHeroMediaUrl(json.url);
       setValue("hero_media_type", kind);
       setValue("hero_media_url", json.url);
-      setSuccess("Hero media uploaded. Click Save Profile to apply.");
+      setSuccess(
+        `Hero media uploaded. Click ${pageSave ? "Save" : "Save Profile"} to apply.`,
+      );
     } catch {
       setError("Network error uploading hero media.");
     } finally {
@@ -497,15 +548,17 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
               />
             </label>
 
-            <button
-              type="button"
-              onClick={submitForm}
-              disabled={saving}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
-            >
-              <Save className="h-4 w-4" />
-              <span>{saving ? "Saving..." : "Save Profile"}</span>
-            </button>
+            {!pageSave && (
+              <button
+                type="button"
+                onClick={submitForm}
+                disabled={saving}
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
+              >
+                <Save className="h-4 w-4" />
+                <span>{saving ? "Saving..." : "Save Profile"}</span>
+              </button>
+            )}
           </div>
           {avatarUrl && (
             <p className="max-w-full truncate text-[12px] text-slate-500">
@@ -990,7 +1043,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             }}
           />
         </div>
-        {!isContactMode && (
+        {!isContactMode && !pageSave && (
           <div className="flex justify-end border-t border-slate-200 pt-4">
             <button
               type="button"
@@ -1003,7 +1056,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             </button>
           </div>
         )}
-        {isContactMode && (
+        {isContactMode && !pageSave && (
           <button
             type="button"
             onClick={submitForm}
@@ -1024,7 +1077,9 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             setAvatarUrl(url);
             setValue("avatar_url", url);
             setCropFile(null);
-            setSuccess("Photo cropped & uploaded. Click Save Profile to apply.");
+            setSuccess(
+              `Photo cropped & uploaded. Click ${pageSave ? "Save" : "Save Profile"} to apply.`,
+            );
           }}
         />
       )}

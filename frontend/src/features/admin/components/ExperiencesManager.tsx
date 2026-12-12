@@ -59,10 +59,26 @@ export function ExperiencesManager() {
     loading: categoriesLoading,
     error: categoriesError,
     refresh: refreshCategories,
+    addCategory,
+    updateCategory,
+    removeCategory,
   } = useAdminCategories("experience");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+
+  const handleCategoryDeleted = (id: string) => {
+    removeCategory(id);
+    setForm((current) =>
+      current.experience_category_id === id
+        ? {
+            ...current,
+            experience_category_id:
+              categories.find((category) => category.id !== id)?.id ?? "",
+          }
+        : current,
+    );
+  };
 
   const openCreate = () => {
     setEditingId(null);
@@ -121,6 +137,9 @@ export function ExperiencesManager() {
             type="experience"
             categories={categories}
             onRefresh={refreshCategories}
+            onCategoryCreated={addCategory}
+            onCategoryUpdated={updateCategory}
+            onCategoryDeleted={handleCategoryDeleted}
           />
           <button
             type="button"
@@ -181,12 +200,15 @@ export function ExperiencesManager() {
                   type="experience"
                   categories={categories}
                   onRefresh={refreshCategories}
-                  onCategoryCreated={(category) =>
+                  onCategoryCreated={(category) => {
+                    addCategory(category);
                     setForm((current) => ({
                       ...current,
                       experience_category_id: category.id,
-                    }))
-                  }
+                    }));
+                  }}
+                  onCategoryUpdated={updateCategory}
+                  onCategoryDeleted={handleCategoryDeleted}
                   compact
                 />
               </div>

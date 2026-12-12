@@ -85,5 +85,33 @@ export function useAdminCategories(type: AdminCategoryType) {
     }
   }, [type]);
 
-  return { categories, loading, error, refresh };
+  const addCategory = useCallback((category: AdminCategory) => {
+    setCategories((current) =>
+      [...current.filter((item) => item.id !== category.id), category].sort(
+        (left, right) => left.display_order - right.display_order,
+      ),
+    );
+  }, []);
+
+  const updateCategory = useCallback((category: AdminCategory) => {
+    setCategories((current) =>
+      current
+        .map((item) => (item.id === category.id ? category : item))
+        .sort((left, right) => left.display_order - right.display_order),
+    );
+  }, []);
+
+  const removeCategory = useCallback((id: string) => {
+    setCategories((current) => current.filter((item) => item.id !== id));
+  }, []);
+
+  return {
+    categories,
+    loading,
+    error,
+    refresh,
+    addCategory,
+    updateCategory,
+    removeCategory,
+  };
 }

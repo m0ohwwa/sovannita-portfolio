@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
 import { AlertBanner, StorageUploader } from "@/features/admin/components/AdminUi";
+import { useOptionalPageSave } from "@/features/admin/components/PageSaveProvider";
 
 interface SectionIconEditorProps {
   sectionKey: string;
@@ -17,30 +18,56 @@ export function SectionIconEditor({
   initialUrl = "",
 }: SectionIconEditorProps) {
   const router = useRouter();
+  const pageSave = useOptionalPageSave();
   const [iconUrl, setIconUrl] = useState(initialUrl);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const savedIconUrl = useRef(initialUrl);
+
+  const persistIcon = useCallback(
+    async (url: string) => {
+      const res = await fetch("/api/admin/section-icons", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ section_key: sectionKey, icon_url: url.trim() }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Failed to save icon.");
+      }
+
+      savedIconUrl.current = url;
+      setSuccess("Icon saved.");
+      router.refresh();
+    },
+    [router, sectionKey],
+  );
+
+  useEffect(() => {
+    if (!pageSave) return;
+    const key = `section-icon:${sectionKey}`;
+    if (iconUrl === savedIconUrl.current) {
+      pageSave.removeSaveAction(key);
+      return;
+    }
+    pageSave.registerSaveAction(key, {
+      save: () => persistIcon(iconUrl),
+    });
+  }, [iconUrl, pageSave, persistIcon, sectionKey]);
 
   const handleSave = async () => {
     setSaving(true);
     setError(null);
     setSuccess(null);
     try {
-      const res = await fetch("/api/admin/section-icons", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ section_key: sectionKey, icon_url: iconUrl.trim() }),
-      });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(json.error ?? "Failed to save icon.");
-        return;
-      }
-      setSuccess("Icon saved.");
-      router.refresh();
-    } catch {
-      setError("Network error saving icon.");
+      await persistIcon(iconUrl);
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Network error saving icon.",
+      );
     } finally {
       setSaving(false);
     }
@@ -87,17 +114,19 @@ export function SectionIconEditor({
         </div>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#4338CA] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60"
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          <span>{saving ? "Saving..." : "Save Icon"}</span>
-        </button>
-      </div>
+      {!pageSave && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#4338CA] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            <span>{saving ? "Saving..." : "Save Icon"}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

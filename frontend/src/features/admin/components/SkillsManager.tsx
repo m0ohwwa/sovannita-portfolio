@@ -55,10 +55,25 @@ export function SkillsManager() {
     loading: categoriesLoading,
     error: categoriesError,
     refresh: refreshCategories,
+    addCategory,
+    updateCategory,
+    removeCategory,
   } = useAdminCategories("skill");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+
+  const handleCategoryDeleted = (id: string) => {
+    removeCategory(id);
+    setForm((current) =>
+      current.category_id === id
+        ? {
+            ...current,
+            category_id: categories.find((category) => category.id !== id)?.id ?? "",
+          }
+        : current,
+    );
+  };
 
   const openCreate = () => {
     setEditingId(null);
@@ -100,6 +115,9 @@ export function SkillsManager() {
             type="skill"
             categories={categories}
             onRefresh={refreshCategories}
+            onCategoryCreated={addCategory}
+            onCategoryUpdated={updateCategory}
+            onCategoryDeleted={handleCategoryDeleted}
           />
           <button
             type="button"
@@ -157,12 +175,15 @@ export function SkillsManager() {
                   type="skill"
                   categories={categories}
                   onRefresh={refreshCategories}
-                  onCategoryCreated={(category) =>
+                  onCategoryCreated={(category) => {
+                    addCategory(category);
                     setForm((current) => ({
                       ...current,
                       category_id: category.id,
-                    }))
-                  }
+                    }));
+                  }}
+                  onCategoryUpdated={updateCategory}
+                  onCategoryDeleted={handleCategoryDeleted}
                   compact
                 />
               </div>
