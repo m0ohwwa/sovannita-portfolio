@@ -51,6 +51,7 @@ const POSITION_CLASS: Record<AppearanceBackgroundPosition, string> = {
 export function AppearanceManager() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedSettings, setSavedSettings] = useState<AppearanceSettings>(
     DEFAULT_APPEARANCE_SETTINGS,
@@ -77,22 +78,27 @@ export function AppearanceManager() {
 
         if (!active) return;
 
-        if (res.ok && json.data) {
-          const parsed =
-            parseAppearanceSettings(json.data) ?? DEFAULT_APPEARANCE_SETTINGS;
-          setSavedSettings(parsed);
-          setDraft(parsed);
-          saveAppearanceSettings(parsed);
-        } else {
-          const local = readAppearanceSettings();
-          setSavedSettings(local);
-          setDraft(local);
+        if (!res.ok) {
+          setError(json.error ?? "Failed to load appearance settings.");
+          return;
         }
+
+        const parsed = parseAppearanceSettings(json.data);
+        if (!parsed) {
+          setError("Appearance settings returned an invalid response.");
+          return;
+        }
+
+        setSavedSettings(parsed);
+        setDraft(parsed);
+        saveAppearanceSettings(parsed);
+        setSettingsLoaded(true);
       } catch {
         if (!active) return;
         const local = readAppearanceSettings();
         setSavedSettings(local);
         setDraft(local);
+        setError("Network error loading appearance settings.");
       } finally {
         if (active) setLoading(false);
       }
@@ -207,6 +213,11 @@ export function AppearanceManager() {
   const handleSave = async () => {
     setError(null);
     setSuccess(null);
+
+    if (!settingsLoaded) {
+      setError("Appearance settings have not loaded. Reload the page and try again.");
+      return;
+    }
 
     if (!isValidHttpUrl(bg.imageUrl)) {
       setError("Image URL must be a valid http:// or https:// URL.");
@@ -927,7 +938,7 @@ export function AppearanceManager() {
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving || uploadingKind !== null}
+              disabled={!settingsLoaded || saving || uploadingKind !== null}
               className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60"
             >
               {saving ? (
@@ -935,7 +946,13 @@ export function AppearanceManager() {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              <span>{saving ? "Saving..." : "Save Changes"}</span>
+              <span>
+                {saving
+                  ? "Saving..."
+                  : settingsLoaded
+                    ? "Save Changes"
+                    : "Settings unavailable"}
+              </span>
             </button>
           </div>
         </div>
