@@ -28,7 +28,6 @@ interface ProfileFormValues {
   location_text: string;
   location_subtitle: string;
   hero_bio: string;
-  about_text: string;
   avatar_url: string;
   hero_media_type: "image" | "video";
   hero_media_url: string;
@@ -65,6 +64,7 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const [aboutParagraphs, setAboutParagraphs] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [heroMediaType, setHeroMediaType] = useState<"image" | "video">("image");
   const [heroMediaUrl, setHeroMediaUrl] = useState("");
@@ -99,7 +99,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
         location_text: "Phnom Penh, Cambodia",
         location_subtitle: DEFAULT_CONTACT_ADDRESS,
         hero_bio: "",
-        about_text: "",
         avatar_url: "",
         hero_media_type: "image",
         hero_media_url: "",
@@ -151,9 +150,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             location_text: String(d.location_text ?? ""),
             location_subtitle: String(d.location_subtitle ?? ""),
             hero_bio: String(d.hero_bio ?? ""),
-            about_text: Array.isArray(d.about_paragraphs)
-              ? d.about_paragraphs.join("\n\n")
-              : "",
             avatar_url: String(d.avatar_url ?? ""),
             hero_media_type: d.hero_media_type === "video" ? "video" : "image",
             hero_media_url: String(d.hero_media_url ?? ""),
@@ -181,6 +177,14 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             telegram_url: String(d.telegram_url ?? ""),
             status: (d.status as "draft" | "published") ?? "published",
           });
+          setAboutParagraphs(
+            Array.isArray(d.about_paragraphs)
+              ? d.about_paragraphs.filter(
+                  (paragraph): paragraph is string =>
+                    typeof paragraph === "string",
+                )
+              : [],
+          );
           setAvatarUrl(String(d.avatar_url ?? ""));
           setHeroMediaType(d.hero_media_type === "video" ? "video" : "image");
           setHeroMediaUrl(String(d.hero_media_url ?? ""));
@@ -240,13 +244,18 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
       return;
     }
 
+    const about_paragraphs = aboutParagraphs
+      .map((paragraph) => paragraph.trim())
+      .filter(Boolean);
+    if (about_paragraphs.length === 0) {
+      setError(
+        "About Me content is missing. Add a paragraph on the About Me page before saving.",
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      const about_paragraphs = values.about_text
-        .split(/\n\s*\n/)
-        .map((p) => p.trim())
-        .filter(Boolean);
-
       const res = await fetch("/api/admin/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -982,11 +991,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             className="mt-1 w-full rounded-lg border border-slate-200 px-3.5 py-2 text-[14px]"
           />
         </div>
-
-        <input
-          type="hidden"
-          {...register("about_text", { required: !isContactMode })}
-        />
 
         <div
           hidden={isContactMode}
