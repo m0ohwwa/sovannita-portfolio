@@ -1006,6 +1006,19 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             }}
           />
         </div>
+        {!isContactMode && (
+          <div className="flex justify-end border-t border-slate-200 pt-4">
+            <button
+              type="button"
+              onClick={submitForm}
+              disabled={saving}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#4338CA] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#3730A3] disabled:opacity-60 cursor-pointer"
+            >
+              <Save className="h-4 w-4" />
+              <span>{saving ? "Saving..." : "Save"}</span>
+            </button>
+          </div>
+        )}
         {isContactMode && (
           <button
             type="button"
