@@ -64,7 +64,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const [aboutParagraphs, setAboutParagraphs] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [heroMediaType, setHeroMediaType] = useState<"image" | "video">("image");
   const [heroMediaUrl, setHeroMediaUrl] = useState("");
@@ -177,14 +176,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
             telegram_url: String(d.telegram_url ?? ""),
             status: (d.status as "draft" | "published") ?? "published",
           });
-          setAboutParagraphs(
-            Array.isArray(d.about_paragraphs)
-              ? d.about_paragraphs.filter(
-                  (paragraph): paragraph is string =>
-                    typeof paragraph === "string",
-                )
-              : [],
-          );
           setAvatarUrl(String(d.avatar_url ?? ""));
           setHeroMediaType(d.hero_media_type === "video" ? "video" : "image");
           setHeroMediaUrl(String(d.hero_media_url ?? ""));
@@ -244,16 +235,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
       return;
     }
 
-    const about_paragraphs = aboutParagraphs
-      .map((paragraph) => paragraph.trim())
-      .filter(Boolean);
-    if (about_paragraphs.length === 0) {
-      setError(
-        "About Me content is missing. Add a paragraph on the About Me page before saving.",
-      );
-      return;
-    }
-
     setSaving(true);
     try {
       const res = await fetch("/api/admin/profile", {
@@ -272,7 +253,6 @@ export function ProfileManager({ mode = "profile" }: ProfileManagerProps) {
           location_text: values.location_text,
           location_subtitle: values.location_subtitle,
           hero_bio: values.hero_bio,
-          about_paragraphs,
           avatar_url: values.avatar_url || null,
           hero_media_type: values.hero_media_type,
           hero_media_url: values.hero_media_url.trim() || null,

@@ -10,6 +10,10 @@ export const recordIdSchema = z
   .min(1, "Invalid record ID.")
   .max(128, "Invalid record ID.");
 
+const aboutParagraphsSchema = z
+  .array(z.string().trim().min(1))
+  .min(1, "At least one paragraph is required");
+
 export const profileSchema = z.object({
   site_title: z.string().trim().min(1, "Browser tab title is required").max(120),
   favicon_url: optionalHttpUrlSchema.nullable().optional(),
@@ -23,7 +27,7 @@ export const profileSchema = z.object({
   location_text: z.string().trim().min(1, "Location is required").max(120),
   location_subtitle: z.string().trim().max(120).default(""),
   hero_bio: z.string().trim().min(1, "Hero bio is required").max(1000),
-  about_paragraphs: z.array(z.string().trim().min(1)).min(1, "At least one paragraph is required"),
+  about_paragraphs: aboutParagraphsSchema.optional(),
   avatar_url: z.string().trim().nullable().optional(),
   hero_media_type: z.enum(["image", "video"]).default("image"),
   hero_media_url: optionalHttpUrlSchema.nullable().optional(),
@@ -74,8 +78,8 @@ export const profileSchema = z.object({
   status: publishStatusSchema,
 });
 
-export const aboutMeSchema = profileSchema.pick({
-  about_paragraphs: true,
+export const aboutMeSchema = z.object({
+  about_paragraphs: aboutParagraphsSchema,
 });
 
 export const educationSchema = z.object({
