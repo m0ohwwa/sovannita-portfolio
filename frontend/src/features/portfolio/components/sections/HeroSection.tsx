@@ -197,7 +197,7 @@ export function HeroSection({
           </div>
 
           {/* Bio Paragraph */}
-          <p className="mt-6 max-w-[540px] whitespace-pre-line font-serif text-[16px] leading-[1.7] text-slate-600">
+          <p className="mt-6 max-w-[540px] whitespace-pre-line font-sans text-[16px] leading-[1.7] text-slate-600">
             {profile.heroBio || PROFILE_DATA.heroBio}
           </p>
 
