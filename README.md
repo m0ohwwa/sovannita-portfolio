@@ -1,5 +1,5 @@
 # Sovannita Touch Portfolio & Private Admin CMS
-
+<img width="1897" height="895" alt="image" src="https://github.com/user-attachments/assets/d210f380-0834-4392-969a-cadcf672b046" />
 A production-quality personal developer portfolio and private Admin CMS built with **Next.js App Router**, **React**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL, Auth, Storage, RLS)**, **Zod**, and **React Hook Form**.
 
 ## Features
