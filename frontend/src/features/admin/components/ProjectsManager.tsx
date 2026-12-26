@@ -336,12 +336,12 @@ export function ProjectsManager() {
 
           <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <p className="mb-2 text-[12px] font-medium text-slate-700">
-              Project Image (Supabase Storage)
+              Project Card Image (shown on the card and details)
             </p>
             <StorageUploader
               folder="projects"
               accept="image/jpeg,image/png,image/webp"
-              label="Upload Project Screenshot"
+              label="Upload Project Image"
               currentUrl={form.image_url}
               onUploaded={(url) => setForm((f) => ({ ...f, image_url: url }))}
             />
