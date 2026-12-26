@@ -187,7 +187,11 @@ export function EducationSection({
                     >
                       {cert.iconUrl ? (
                         <img
-                          src={cert.iconUrl}
+                          src={
+                            cert.iconUrl.includes("encrypted-tbn0.gstatic.com")
+                              ? "/etec-center-logo.png"
+                              : cert.iconUrl
+                          }
                           alt=""
                           className="h-full w-full object-cover"
                         />
