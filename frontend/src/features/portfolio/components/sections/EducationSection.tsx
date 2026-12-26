@@ -24,7 +24,10 @@ export function EducationSection({
         {/* Left Column: Education */}
         <div className="lg:col-span-7">
           <div className="mb-5 flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white shadow-sm">
+            <span
+              data-transparent-icon
+              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] text-white shadow-sm"
+            >
               {icons["education-header"] ? (
                 <img
                   src={icons["education-header"]}
@@ -58,7 +61,10 @@ export function EducationSection({
                 <article className="w-full rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.02)]">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-cyan-50 text-cyan-600">
+                      <span
+                        data-transparent-icon
+                        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-cyan-50 text-cyan-600"
+                      >
                         {edu.iconUrl ? (
                           <img
                             src={edu.iconUrl}
@@ -139,7 +145,10 @@ export function EducationSection({
         {/* Right Column: Certificates & Credentials */}
         <div className="lg:col-span-5">
           <div className="mb-5 flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-sm">
+            <span
+              data-transparent-icon
+              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-sm"
+            >
               {icons["certificate-header"] ? (
                 <img
                   src={icons["certificate-header"]}
@@ -172,7 +181,10 @@ export function EducationSection({
               >
                 <article className="w-full rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.02)]">
                   <div className="flex items-start gap-3.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-amber-50/80 text-amber-500">
+                    <span
+                      data-transparent-icon
+                      className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-amber-50/80 text-amber-500"
+                    >
                       {cert.iconUrl ? (
                         <img
                           src={cert.iconUrl}

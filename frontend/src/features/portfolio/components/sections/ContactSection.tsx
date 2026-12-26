@@ -132,7 +132,10 @@ export function ContactSection({
           <FrameStyle shape="rounded" shadow="soft" shadowColor="#4F46E5" className="w-full" innerClassName="w-full">
           <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.02)]">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#7C3AED] text-white">
+              <span
+                data-transparent-icon
+                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#7C3AED] text-white"
+              >
                 {icons["contact-email"] ? (
                   <img src={icons["contact-email"]} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -179,7 +182,10 @@ export function ContactSection({
           <FrameStyle shape="rounded" shadow="soft" shadowColor="#4F46E5" className="w-full" innerClassName="w-full">
           <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.02)]">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0EA5E9] text-white">
+              <span
+                data-transparent-icon
+                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0EA5E9] text-white"
+              >
                 {icons["contact-telegram"] ? (
                   <img src={icons["contact-telegram"]} alt="" className="h-full w-full object-cover" />
                 ) : (
@@ -212,7 +218,10 @@ export function ContactSection({
           <FrameStyle shape="rounded" shadow="soft" shadowColor="#4F46E5" className="w-full" innerClassName="w-full">
           <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.02)]">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#6b7280] text-white">
+              <span
+                data-transparent-icon
+                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#6b7280] text-white"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={icons["contact-location"] || "/location-pin.png"}

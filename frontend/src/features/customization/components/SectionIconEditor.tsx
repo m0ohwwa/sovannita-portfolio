@@ -78,7 +78,10 @@ export function SectionIconEditor({
       <AlertBanner error={error} success={success} />
 
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
+        <span
+          data-transparent-icon
+          className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100"
+        >
           {iconUrl.trim() ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={iconUrl.trim()} alt="" className="h-full w-full object-cover" />

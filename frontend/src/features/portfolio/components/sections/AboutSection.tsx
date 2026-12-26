@@ -36,6 +36,7 @@ export function AboutSection({
               <span
                 className="h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-[#EEF2FF]"
                 aria-hidden="true"
+                data-transparent-icon
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -71,6 +72,7 @@ export function AboutSection({
                 <span
                   className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#ECFEFF] text-[14px] font-semibold text-[#0891B2]"
                   aria-hidden="true"
+                  data-transparent-icon
                 >
                   {icons["about-language"] ? (
                     // eslint-disable-next-line @next/next/no-img-element

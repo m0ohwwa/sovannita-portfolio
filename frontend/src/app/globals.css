@@ -55,6 +55,19 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+[data-transparent-icon],
+[data-transparent-icon] *,
+img[data-transparent-icon],
+svg[data-transparent-icon],
+svg {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
 html[data-theme="dark"] [class~="bg-white"] {
   background-color: var(--surface) !important;
 }

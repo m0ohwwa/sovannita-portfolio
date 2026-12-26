@@ -38,7 +38,10 @@ export default async function ProtectedAdminLayout({
                 className="h-10 w-10 rounded-full border border-slate-200 object-cover"
               />
             ) : (
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#4338CA] text-white">
+              <span
+                data-transparent-icon
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#4338CA] text-white"
+              >
                 <ShieldCheck className="h-5 w-5" />
               </span>
             )}
